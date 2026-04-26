@@ -1,10 +1,10 @@
 # Micro-Éditeur de Formes
 
-Éditeur graphique de formulaires réalisé en Java Swing dans le cadre d'un projet d'architecture logicielle.
+Éditeur graphique de formes réalisé en Java Swing dans le cadre d'un projet d'architecture logicielle.
 
 ## Objectif du projet
 
-Ce projet développe un micro-éditeur permettant de créer, modifier et organiser des formulaires graphiques.
+Ce projet développe un micro-éditeur permettant de créer, modifier et organiser des formes graphiques.
 Les utilisateurs peuvent dessiner des formes, les combiner, les déplacer et les sauvegarder/charger de fichiers.
 
 ## Fonctionnalités principales
@@ -14,7 +14,7 @@ Les utilisateurs peuvent dessiner des formes, les combiner, les déplacer et les
 - **Système d'annulation/rétablissement** : Undo/Redo complet avec pattern Command
 - **Sélection multiple** : Sélectionner et manipuler plusieurs formes simultanément
 - **Barre d'outils** : Prototypes de formes réutilisables
-- **Persistance** : Sauvegarde et chargement de formulaires avec pattern Memento
+- **Persistance** : Sauvegarde et chargement de formes avec pattern Memento
 - **Drag & Drop** : Support complet du déplacement graphique
 
 ## Architecture et patterns de conception
@@ -22,13 +22,16 @@ Les utilisateurs peuvent dessiner des formes, les combiner, les déplacer et les
 L'application utilise plusieurs patterns de conception :
 
 - **Command** : Gestion des actions réversibles (undo/redo) via `CommandManager`
-- **Observer** : Notifiation des changements d'état des formulaires
-- **Memento** : Persistance des listes de formulaires avec sauvegarde sécurisée
+- **Observer** : Notification des changements d'état des formes
+- **Memento** : Persistance des listes de formes avec sauvegarde sécurisée
 - **Composite** : Hiérarchie de formes via `FormComposite`
+- **Singleton** : Instance unique du modèle via `WhiteboardModel.getInstance()`
+- **Prototype** : Duplication des formes/prototypes via `cloneForm()`
+- **Façade** : API simplifiée pour les opérations de haut niveau via `WhiteboardController` (sauvegarde, chargement, undo/redo)
 
 ## Technologies et dépendances
 
-- **Java** : 11+
+- **Java** : 17+
 - **Framework UI** : Swing AWT
 - **Build** : Maven 3.8+
 - **Tests** : JUnit 4
@@ -38,7 +41,7 @@ L'application utilise plusieurs patterns de conception :
 
 Avant de lancer le projet, vérifier que les outils suivants sont installés :
 
-- JDK 11+
+- JDK 17+
 - Maven 3.8+
 
 Vérifier rapidement les versions :
@@ -53,7 +56,7 @@ mvn -version
 Cloner le dépôt et se placer à la racine du projet :
 
 ```bash
-git clone https://gitlab.emi.u-bordeaux.fr/fahoareau/micro-editeur.git
+git clone https://github.com/Fandu11/mini-editor.git
 cd micro-editeur
 ```
 
@@ -79,7 +82,7 @@ Compiler le projet :
 mvn clean compile
 ```
 
-Exécuter les tests unitaires :
+Exécuter les tests unitaires (aucun test n'est actuellement présent dans `src/test`) :
 
 ```bash
 mvn test
@@ -104,26 +107,24 @@ micro-editeur/
 ├── pom.xml
 ├── README.md
 └── src/
-    ├── main/
-    │   └── java/com/
-    │       ├── controller/
-    │       │   ├── App.java (point d'entrée)
-    │       │   └── WhiteboardController.java
-    │       ├── view/
-    │       │   ├── WhiteboardPanel.java
-    │       │   ├── Toolbar.java
-    │       │   ├── MenuBar.java
-    │       │   ├── FormPanel.java
-    │       │   ├── FormEditDialog.java
-    │       │   └── DragOverlayPane.java
-    │       └── model/
-    │           ├── command/ (Pattern Command - undo/redo)
-    │           ├── form/ (Pattern Composite)
-    │           ├── observer/ (Pattern Observer)
-    │           ├── memento/ (Pattern Memento)
-    │           └── tool/ (Persistance I/O)
-    └── test/
-        └── java/
+    └── main/
+        └── java/com/
+            ├── App.java (point d'entrée)
+            ├── controller/
+            │   ├── WhiteboardController.java
+            │   └── command/ (Pattern Command - undo/redo)
+            ├── view/
+            │   ├── WhiteboardPanel.java
+            │   ├── Toolbar.java
+            │   ├── MenuBar.java
+            │   ├── FormPanel.java
+            │   ├── FormEditDialog.java
+            │   └── DragOverlayPanel.java
+            └── model/
+                ├── form/ (Pattern Composite)
+                ├── observer/ (Pattern Observer)
+                ├── memento/ (Pattern Memento)
+                └── tool/ (Persistance I/O)
 ```
 
 ## État actuel
@@ -140,9 +141,8 @@ micro-editeur/
 ## Utilisation
 
 ### Ajouter une forme
-1. Sélectionner un prototype dans la barre d'outils (ex: Rectangle, Polygone)
-2. Cliquer sur le whiteboard pour placer la forme
-3. Ajuster les propriétés via la boîte de dialogue
+1. Sélectionner/glisser un prototype dans la barre d'outils (Rectangle, Polygone)
+2. Déposer la forme sur le whiteboard pour la placer
 
 ### Manipuler des formes
 - **Déplacement** : Drag & drop sur le whiteboard
@@ -151,9 +151,9 @@ micro-editeur/
 
 ### Opérations
 - **Undo** : Ctrl+Z
-- **Redo** : Ctrl+Y
-- **Sauvegarder** : Fichier → Enregistrer
-- **Charger** : Fichier → Ouvrir
+- **Redo** : Ctrl+Y (ou Ctrl+Shift+Z)
+- **Sauvegarder** : bouton `Save as`
+- **Charger** : bouton `Load`
 
 ## Évolutions futures possibles
 
