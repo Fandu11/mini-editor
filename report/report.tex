@@ -1,0 +1,287 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[french]{babel}
+\usepackage[margin=2cm]{geometry}
+\setlength{\headheight}{15.71667pt}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{tikz}
+
+\lstset{
+    language=Java,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+    breaklines=true,
+    tabsize=2,
+    frame=single,
+    showstringspaces=false
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Micro-Editeur de Formes}
+\lhead{Projet Architecture Logicielle}
+\cfoot{\thepage}
+
+\title{\textbf{Micro-Editeur de Formes}\\[0.5cm] \large Rapport}
+\author{Faniry HOAREAU, RANDRIAMIHAJA Lalatiana}
+\date{Avril 2026}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Introduction}
+
+Ce document decrit l'etat reel du projet \textbf{micro-editeur} tel qu'il est implemente dans le depot au 23 avril 2026.
+L'application est un editeur graphique Java Swing permettant de manipuler des formes geometriques avec selection, drag \& drop, groupement, edition, persistance et historique undo/redo.
+
+\section{Perimetre Fonctionnel Reel}
+
+\subsection{Fonctionnalites disponibles}
+
+L'application permet de creer des formes depuis une toolbar de prototypes, avec rectangle et polygone par defaut, ainsi que des prototypes ajoutes par l'utilisateur.
+Elle permet aussi de deplacer les formes par glisser-deposer sur le canevas.
+La selection peut etre simple, multiple avec \texttt{Ctrl+clic}, ou realisee par rectangle.
+La suppression de selection est disponible avec \texttt{Delete}, \texttt{Backspace} ou la corbeille de la toolbar.
+Le groupement et le degroupement sont accessibles via le menu contextuel.
+Une forme peut etre modifiee via une boite de dialogue pour changer sa couleur, ses dimensions ou sa rotation.
+Les fonctions Undo et Redo sont disponibles avec \texttt{Ctrl+Z}, \texttt{Ctrl+Y} et \texttt{Ctrl+Shift+Z}.
+Le canevas peut etre sauvegarde et charge au format \texttt{.medit}.
+Les prototypes de la toolbar sont persistes dans un fichier utilisateur.
+
+\subsection{Contraintes et conventions actuelles}
+
+Le projet utilise Java 17, configure dans \texttt{pom.xml}.
+Le point d'entree Maven est \texttt{com.App}.
+Les prototypes par defaut imposes dans la toolbar sont \textbf{Rectangle} puis \textbf{Polygone} en tete de liste.
+Ils sont toujours restaurés automatiquement au demarrage si la toolbar a ete sauvegardee sans eux, afin d'eviter une toolbar vide et de conserver le fonctionnement de l'application.
+Le modele du board est implemente en singleton, avec une instance unique.
+
+\section{Architecture Implantee}
+
+\subsection{MVC actuel}
+
+L'architecture est organisee en packages \texttt{com.controller}, \texttt{com.model}, \texttt{com.view}.
+
+\textbf{Model} : \texttt{WhiteboardModel} centralise l'etat, les formes du canevas, la selection, l'historique des commandes, les prototypes de toolbar et la persistance.
+\textbf{View} : les composants Swing comme \texttt{WhiteboardPanel}, \texttt{Toolbar} et \texttt{MenuBar} gerent le rendu et les interactions utilisateur.
+\textbf{Controller} : \texttt{WhiteboardController} orchestre les actions globales comme save, load, undo et redo entre la vue et le modele.
+
+Deux interfaces de facade reduisent le couplage des vues au modele concret:
+\texttt{WhiteboardData} et \texttt{ToolbarData}.
+
+\subsection{Diagramme UML}
+
+\textbf{Figure~\ref{fig:uml-architecture} -- Architecture du modèle central :}
+
+Ce schéma montre le rôle central de la classe WhiteboardModel dans l'application.
+Elle regroupe toutes les données importantes, comme les formes présentes sur le tableau, 
+les formes sélectionnées et les prototypes utilisés dans la barre d’outils. Elle permet aussi de gérer 
+l’historique des actions grâce au CommandManager, notamment pour annuler ou refaire des actions. 
+Les interfaces WhiteboardData et ToolbarData illustrent le pattern Facade, car elles exposent une surface simple 
+à la vue tout en masquant le modèle concret. Le pattern Singleton vient aussi de WhiteboardModel, avec 
+son accès unique via getInstance(), ce qui garantit une seule instance partagée du modèle.
+
+\begin{figure}[h!]
+    \centering
+    \IfFileExists{uml_image/model1.png}{
+        \includegraphics[width=0.95\textwidth]{uml_image/model1.png}
+    }{
+        \fbox{\parbox[c][6cm][c]{0.9\textwidth}{\centering Image UML a inserer ici (uml-diagram.png)}}
+    }
+    \caption{Architecture du modèle central}
+    \label{fig:uml-architecture}
+\end{figure}
+
+\FloatBarrier
+
+\textbf{Figure~\ref{fig:uml-hierarchy} -- Hiérarchie des formes et implémentation du pattern Composite :}
+
+L'interface Form définit les actions communes à toutes les formes, comme dessiner,
+déplacer ou redimensionner. La classe AbstractForm regroupe les propriétés communes, 
+comme la position, la couleur et la rotation, afin d’éviter les répétitions. Les classes 
+RegularRectangle et RegularPolygon représentent des formes simples qui héritent de ce comportement. 
+Enfin, la classe FormComposite permet de regrouper plusieurs formes pour les manipuler comme une seule. 
+Les duplications de formes s'appuient sur cloneForm(), ce qui correspond au pattern Prototype pour créer 
+des copies propres des formes, notamment à partir des prototypes de la toolbar.
+
+\begin{figure}[h!]
+    \centering
+    \IfFileExists{uml_image/model2.png}{
+        \includegraphics[width=0.95\textwidth]{uml_image/model2.png}
+    }{
+        \fbox{\parbox[c][6cm][c]{0.9\textwidth}{\centering Image UML a inserer ici (uml-diagram.png)}}
+    }
+    \caption{Hiérarchie des formes et implémentation du pattern Composite}
+    \label{fig:uml-hierarchy}
+\end{figure}
+
+\FloatBarrier
+
+\textbf{Figure~\ref{fig:uml-observer} -- Implémentation du pattern Observer :}
+
+Ce schéma illustre l’utilisation du pattern Observer dans l’application. La classe Observable 
+permet de gérer une liste d’observateurs et de les notifier lorsqu’un changement se produit.
+ Les formes, via AbstractForm, héritent de ce mécanisme. L’interface Observer définit la méthode update(), 
+qui est appelée lors d’une notification. La classe WhiteboardPanel, qui représente la vue, implémente cette 
+interface et se met à jour automatiquement lorsque les formes sont modifiées. Cela permet de garder l’affichage synchronisé 
+avec les données sans couplage direct entre le modèle et la vue.
+
+\begin{figure}[h!]
+    \centering
+    \IfFileExists{uml_image/model3.png}{
+        \includegraphics[width=0.95\textwidth]{uml_image/model3.png}
+    }{
+        \fbox{\parbox[c][6cm][c]{0.9\textwidth}{\centering Image UML a inserer ici (uml-diagram.png)}}
+    }
+    \caption{Implémentation du pattern Observer}
+    \label{fig:uml-observer}
+\end{figure}
+
+\FloatBarrier
+
+\textbf{Figure~\ref{fig:controller-mvc} -- Contrôleur et interactions MVC :}
+
+WhiteboardController agit comme un intermédiaire entre le modèle (WhiteboardModel) et la vue (WhiteboardPanel). Il reçoit les actions de l’utilisateur, comme sauvegarder, charger ou annuler une action, puis les applique au modèle. Ensuite, il déclenche la mise à jour de la vue pour refléter les changements. Ce fonctionnement correspond au principe du MVC, où le contrôleur gère la logique des interactions entre les différentes parties de l’application.
+\begin{figure}[h!]
+    \centering
+    \IfFileExists{uml_image/controller1.png}{
+        \includegraphics[width=0.95\textwidth]{uml_image/controller1.png}
+    }{
+        \fbox{\parbox[c][6cm][c]{0.9\textwidth}{\centering Image UML a inserer ici (uml-diagram.png)}}
+    }
+    \caption{Rôle du contrôleur dans l’architecture MVC}
+    \label{fig:controller-mvc}
+\end{figure}
+
+\FloatBarrier
+
+\textbf{Figure~\ref{fig:controller-command} -- Implémentation du pattern Command pour la gestion des actions :}
+
+L’interface Command définit les actions principales avec les méthodes execute() et undo(). Les classes AddFormCommand et DeleteFormsCommand représentent des actions concrètes, comme l’ajout ou la suppression de formes. Le CommandManager gère l’ensemble des commandes en conservant un historique, ce qui permet de gérer les fonctionnalités d’annulation et de rétablissement (undo/redo). Ce pattern permet de structurer les actions de l’utilisateur de manière claire et de faciliter la gestion de l’historique.
+
+\begin{figure}[h!]
+    \centering
+    \IfFileExists{uml_image/controller2.png}{
+        \includegraphics[width=0.95\textwidth]{uml_image/controller2.png}
+    }{
+        \fbox{\parbox[c][6cm][c]{0.9\textwidth}{\centering Image UML a inserer ici (uml-diagram.png)}}
+    }
+    \caption{Implémentation du pattern Command pour la gestion des actions}
+    \label{fig:controller-command}
+\end{figure}
+
+\FloatBarrier
+
+\textbf{Figure~\ref{fig:view-components} -- Organisation de la vue :}
+
+La classe WhiteboardPanel correspond au canevas principal et permet d’afficher les formes présentes. La Toolbar affiche les prototypes de formes que l’utilisateur peut sélectionner, et elle est composée de plusieurs FormPanel, chacun représentant visuellement une forme. La Toolbar utilise les formes fournies par le modèle sans les posséder directement. L’ensemble de ces composants permet à l’utilisateur d’interagir avec l’application de manière visuelle et intuitive.
+
+\begin{figure}[h!]
+    \centering
+    \IfFileExists{uml_image/view.png}{
+        \includegraphics[width=0.95\textwidth]{uml_image/view.png}
+    }{
+        \fbox{\parbox[c][6cm][c]{0.9\textwidth}{\centering Image UML a inserer ici (uml-diagram.png)}}
+    }
+    \caption{Organisation de la vue}
+    \label{fig:view-components}
+\end{figure}
+
+\FloatBarrier
+
+\section{Patterns de Conception Utilises}
+
+\subsection{Singleton}
+
+\texttt{WhiteboardModel} est implemente avec le pattern \texttt{Singleton}.
+Il contient une instance statique privee unique.
+Son constructeur est prive.
+L'acces se fait par \texttt{WhiteboardModel.getInstance()} dans \texttt{App}.
+
+\subsection{Command}
+
+Le pattern \texttt{Command} encapsule les operations reversibles:
+\texttt{AddFormCommand}, \texttt{DeleteFormsCommand}, \texttt{MoveFormsCommand}, \texttt{EditFormCommand},
+\texttt{GroupCommand}, \texttt{UngroupCommand}, \texttt{MoveSelectionToToolbarCommand}, etc.
+Les classes de commandes sont regroupees dans le package \texttt{com.controller.command}
+(et non plus dans \texttt{com.model.command}).
+\texttt{CommandManager} maintient les piles undo/redo, et les objets \texttt{FormState} servent a capturer l'etat avant et apres certaines modifications.
+
+\subsection{Facade}
+
+Le projet utilise aussi le pattern \texttt{Facade} a travers les interfaces \texttt{WhiteboardData} et \texttt{ToolbarData}.
+Elles exposent une surface simple a la vue et l'isolent du modele concret \texttt{WhiteboardModel}.
+
+\subsection{Prototype}
+
+Le pattern \texttt{Prototype} est present via la methode \texttt{cloneForm()} definie sur \texttt{Form}.
+Les formes peuvent etre dupliquees proprement, notamment pour les prototypes de la toolbar et les clones utilises pendant certaines actions.
+
+\subsection{Observer}
+
+Les formes observables notifiees via \texttt{Observable}/\texttt{Observer} permettent de rafraichir la vue lorsque l'etat graphique change.
+
+\subsection{Composite}
+
+\texttt{FormComposite} permet de manipuler de facon uniforme une forme simple et un groupe de formes.
+
+\subsection{Memento}
+
+La persistance des listes de formes utilise \texttt{FormListOriginator}, \texttt{FormListMemento} et \texttt{FormListPersistence}.
+\texttt{FormListOriginator} construit et restaure les snapshots, tandis que \texttt{FormListPersistence} gere l'ecriture et la lecture des fichiers.
+
+\section{Persistance et Formats}
+
+\subsection{Canevas}
+
+Le canevas est sauvegarde/charge via \texttt{WhiteboardSaveLoad} en s'appuyant sur l'infrastructure Memento.
+
+\subsection{Toolbar}
+
+Les prototypes de la toolbar sont persistes separement via \texttt{ToolbarSaveLoad} dans le fichier utilisateur:
+\begin{verbatim}
+~/.micro-editeur-toolbar.medit
+\end{verbatim}
+
+\section{Technologies et Build}
+
+Le projet utilise Java 17.
+L'interface graphique repose sur Swing et AWT.
+Le build est gere par Maven.
+L'execution peut se faire soit via le plugin \texttt{exec-maven-plugin}, soit via un JAR executable.
+Le plugin \texttt{maven-jar-plugin} est configure pour generer un manifeste avec la classe principale \texttt{com.App}.
+Une dependance de test JUnit 4.11 est presente.
+
+\section{Validation Reproductible}
+
+\subsection{Compilation}
+
+\begin{verbatim}
+mvn clean compile
+\end{verbatim}
+
+\subsection{Execution}
+
+\begin{verbatim}
+mvn exec:java
+java -jar target/micro-editeur-1.0-SNAPSHOT.jar
+\end{verbatim}
+
+\section{Conclusion}
+
+Le projet implemente un micro-editeur fonctionnel avec une base architecturale solide: MVC package, commandes reversibles, persistance memento, composite pour les groupes et singleton pour le modele central.
+Le rapport est maintenant aligne avec l'etat reel du code source et des dependances au 23 avril 2026.
+
+\end{document}
