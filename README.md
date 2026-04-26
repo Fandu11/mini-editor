@@ -1,4 +1,4 @@
-# Micro-Éditeur de Formulaires
+# Micro-Éditeur de Formes
 
 Éditeur graphique de formulaires réalisé en Java Swing dans le cadre d'un projet d'architecture logicielle.
 
